@@ -60,3 +60,10 @@ npm run build
 
 公開URL：https://yanagi123xp.github.io/kabu-simulator/?tab=nikkei
 
+
+### ETF対象の拡張
+
+日経→ETFタブの対象を6銘柄へ拡張しました。1357（−2倍）、1570（＋2倍）、1571（−1倍）、1366（−2倍）、1321（＋1倍）、1458（＋2倍）。各銘柄の終値を取得し、それぞれ独立した基準価格で計算します。取得値・手入力・価格カード・水準別一覧にすべて反映します。取得データは日経平均と6銘柄の計7件の取引日・基準日一致を検証し、保存キーは kabu-nikkei-market-v2 を使用します。旧保存データは削除しません。
+
+追加銘柄の出典：[1571](https://nextfunds.jp/lineup/1571/)、[1366](https://www.daiwa-am.co.jp/etf/funds/3502/)、[1321](https://nextfunds.jp/lineup/1321/)、[1458](https://www.rakuten-toushin.co.jp/fund/nav/225bull/)。
+
