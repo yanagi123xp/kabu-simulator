@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+*.pem
+*.key
+desktop.png
+mobile.png
+vix-desktop.png
+vix-mobile.png
