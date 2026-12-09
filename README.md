@@ -47,3 +47,16 @@ npm run build
 
 仕様の根拠（2026年11月28日確認）：[IG証券・銘柄詳細](https://www.ig.com/jp/help-and-support/cfds/fees-and-charges/what-are-igs-other-markets-cfd-product-details)、[IG証券・ボラティリティ指数](https://www.ig.com/jp/indices/markets-indices/volatility-index)。計算ロジックは src/vix.ts、単体テストは src/vix.test.ts、画面は src/VixTab.tsx に分離しています。
 
+
+## 日経平均から1357・1570を概算
+
+「日経→ETF」タブ（URL末尾 ?tab=nikkei）を追加。タブを開く・ページを再読み込み・価格を更新する操作で、日経平均と1357・1570を取得します。Yahoo Financeの非公式chartエンドポイントをcors.dev経由で参照し、遅延の可能性と銘柄ごとの最終取引日時・端末取得日時を表示します。入力した想定値や株式・VIXの入力内容は外部へ送信しません。
+
+3銘柄の最新取引日と直近基準日の一致を確認し、同じ前営業日の終値を使います。日経平均の指定水準と基準終値の騰落率に対して、1357は−2倍、1570は＋2倍をETF基準終値へ掛ける概算です。2営業日以上の将来価格を予測する機能ではありません。経路依存、先物、乖離、費用、分割・併合等は別途影響します。0以下になる極端な推定値はモデル対象外です。
+
+取得失敗時は保存済みの価格を日時付きで残し、基準値を手入力してオフライン計算できます。24時間超の取得データは警告します。外部価格データは非公式で、取得・遅延・継続提供は保証されません。
+
+根拠：[1357の商品情報](https://nextfunds.jp/lineup/1357/)、[1570の商品情報](https://nextfunds.jp/lineup/1570/)、[cors.devの取得仕様](https://cors.dev/guides/yahoo-finance-api-cors)。
+
+公開URL：https://yanagi123xp.github.io/kabu-simulator/?tab=nikkei
+
