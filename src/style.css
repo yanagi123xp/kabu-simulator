@@ -4,3 +4,11 @@
 
 .refresh-button{border:1px solid var(--border);background:var(--input);color:var(--green);padding:9px 12px;border-radius:7px;font-size:11px}.quote-list{margin:18px 0 25px}.quote-list>div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}.quote-list span{font-size:11px;color:var(--muted)}.quote-list small{display:block;font-size:9px;margin-top:5px}.quote-list strong{font-size:15px;white-space:nowrap}.nikkei-target{margin-top:24px}.etf-result strong{font-size:28px}.etf-result>span:last-child{line-height:1.9}.tabs{overflow-x:auto}.tabs button{flex-shrink:0;padding-left:12px;padding-right:12px;font-size:12px}.bottom-nav button{min-height:46px}@media(max-width:760px){.bottom-nav button{font-size:8px;letter-spacing:-.3px}.bottom-nav button span{font-size:19px}.hero-top{gap:12px;flex-wrap:wrap}.hero-number{font-size:38px}.etf-result strong{font-size:24px}.steppers{flex-wrap:wrap}}
 
+.buy-more{margin:20px 0;padding:16px;border:1px solid var(--green);border-radius:14px;background:color-mix(in srgb,var(--green) 4%,var(--panel))}
+.buy-more h3{font-size:16px;margin:0}
+.buy-more .hint,.buy-more small{font-size:12px;line-height:1.6;color:var(--muted)}
+.buy-more .fields{gap:10px}
+.buy-summary{margin:14px 0;padding:14px;background:var(--input);border-radius:10px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.buy-summary strong{display:block;font-size:26px;color:var(--green);margin:4px 0 12px}
+.buy-summary div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-top:6px}
+.buy-summary b{color:var(--text)}

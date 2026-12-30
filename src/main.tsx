@@ -13,7 +13,35 @@ const fmt=(n:number,d=2)=>Number.isFinite(n)?n.toLocaleString('ja-JP',{maximumFr
 const yen=(n:number)=>`${n>0?'+':''}${fmt(n)} 円`;
 function Num({label,value,onChange,unit='円',integer=false}:{label:string;value:number;onChange:(n:number)=>void;unit?:string;integer?:boolean}){const [focus,setFocus]=useState(false);const [draft,setDraft]=useState(Number.isNaN(value)?'':fmt(value,8));useEffect(()=>{if(!focus)setDraft(Number.isNaN(value)?'':fmt(value,8));},[value,focus]);return <label className="field"><span>{label}</span><div className="input"><input aria-label={label} inputMode={integer?'numeric':'decimal'} value={draft} onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)} onChange={e=>{setDraft(e.target.value);const s=e.target.value.replaceAll(',','');onChange(s.trim()===''?NaN:Number(s));}}/><small>{unit}</small></div></label>;}
 function Metric({label,value,color=false}:{label:string;value:number;color?:boolean}){return <div className="metric"><span>{label}</span><strong className={color?(value>=0?'positive':'negative'):''}>{fmt(value)}<small> 円</small></strong></div>;}
-function App(){const [s,setS]=useState<State>(load);const [tab,setTab]=useState(()=>new URLSearchParams(window.location.search).get('tab')==='nikkei'?5:new URLSearchParams(window.location.search).get('tab')==='vix'?4:0);const [notice,setNotice]=useState('');const [custom,setCustom]=useState(1);const [price,setPrice]=useState(2700);const [online,setOnline]=useState(navigator.onLine);
+function BuyMore({shares,entry}:{shares:number;entry:number}){
+ const [count,setCount]=useState(NaN);
+ const [price,setPrice]=useState(NaN);
+ const ready=Number.isSafeInteger(shares)&&shares>0&&Number.isFinite(entry)&&entry>0;
+ const valid=Number.isSafeInteger(count)&&count>0&&Number.isFinite(price)&&price>0;
+ const result=ready&&valid?average([{shares,price:entry},{shares:count,price}]):null;
+ const change=result?Number((result.price-entry).toFixed(4)):0;
+ return <section className="buy-more">
+   <h3>買い増し後の平均取得単価</h3>
+   <p className="hint">{ready?'現在 '+fmt(shares)+' 株 × '+fmt(entry,8)+' 円':'保有株数と平均取得単価を入力してください。'}</p>
+   <div className="fields">
+     <Num label="追加株数" value={count} unit="株" integer onChange={setCount}/>
+     <Num label="追加購入単価" value={price} onChange={setPrice}/>
+   </div>
+   <div aria-live="polite">
+     {result&&Number.isFinite(result.total)&&Number.isSafeInteger(result.shares)?
+       <div className="buy-summary">
+         <span>買い増し後の平均取得単価</span>
+         <strong>{fmt(result.price,4)} 円</strong>
+         <div>現在との差 <b>{change>0?'+':''}{fmt(change,4)} 円</b></div>
+         <div>合計保有株数 <b>{fmt(result.shares)} 株</b></div>
+         <div>追加購入金額 <b>{fmt(result.additional,4)} 円</b></div>
+       </div>
+       :ready&&<p className="hint">{result?'入力値が大きすぎます。':'追加株数は1株以上の整数、購入単価は0円より大きい金額を入力してください。'}</p>}
+   </div>
+   <small>手数料を除く試算です。保有分と損益計算の値は変わりません。</small>
+ </section>;
+}
+function App(){const [revision,setRevision]=useState(0);const [s,setS]=useState<State>(load);const [tab,setTab]=useState(()=>new URLSearchParams(window.location.search).get('tab')==='nikkei'?5:new URLSearchParams(window.location.search).get('tab')==='vix'?4:0);const [notice,setNotice]=useState('');const [custom,setCustom]=useState(1);const [price,setPrice]=useState(2700);const [online,setOnline]=useState(navigator.onLine);
  useEffect(()=>{document.documentElement.dataset.theme=s.dark?'dark':'light';try{localStorage.setItem('kabu-v1',JSON.stringify(s));setNotice('');}catch{setNotice('端末に保存できません。ストレージの空き容量・ブラウザー設定を確認してください。');}},[s]);
  useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[]);
  const patch=(v:Partial<State>)=>setS(p=>({...p,...v})); const trade=(v:Partial<Trade>)=>setS(p=>({...p,trade:{...p.trade,...v}}));
@@ -26,12 +54,13 @@ function App(){const [s,setS]=useState<State>(load);const [tab,setTab]=useState(
  <main><div className="intro"><div><div className="eyebrow">PLAN YOUR NEXT TRADE</div><h1>数字で、次の一手を。</h1><p>日本株とVIXの損益・リスクを、シンプルに計算。</p></div><span className="badge">日本株 / VIX CFD</span></div>
  <nav className="tabs" aria-label="計算メニュー">{names.map((n,i)=><button key={n} aria-current={tab===i?'page':undefined} className={tab===i?'active':''} onClick={()=>setTab(i)}><span>{['↗','▤','◎','⌁','V','N'][i]}</span>{n}</button>)}</nav>
  {notice&&<p role="alert" className="error">{notice}</p>}
- <div className="workspace">{tab===5?<NikkeiTab/>:tab===4?<VixTab/>:<><section className="panel inputs"><div className="panel-title"><h2><span className="step">01</span>取引条件</h2><button className="text-button" onClick={()=>{if(window.confirm('入力内容を初期値に戻しますか？'))patch({...defaults,dark:s.dark});}}>リセット ↺</button></div>
+ <div className="workspace">{tab===5?<NikkeiTab/>:tab===4?<VixTab/>:<><section className="panel inputs"><div className="panel-title"><h2><span className="step">01</span>取引条件</h2><button className="text-button" onClick={()=>{if(window.confirm('入力内容を初期値に戻しますか？'))patch({...defaults,dark:s.dark});setRevision(v=>v+1);}}>リセット ↺</button></div>
  <div className="fields"><label className="field"><span>銘柄名 <em>任意</em></span><input placeholder="例：トヨタ自動車" value={s.name} onChange={e=>patch({name:e.target.value})}/></label><label className="field"><span>証券コード <em>任意</em></span><input placeholder="例：7203" value={s.code} onChange={e=>patch({code:e.target.value})}/></label></div>
  <div className="field"><span>売買方向</span><div className="segmented">{(['cash','long','short'] as const).map((d,i)=><button key={d} className={s.trade.direction===d?'selected':''} onClick={()=>trade({direction:d,account:d!=='cash'&&s.trade.account==='nisa'?'specific':s.trade.account})}>{['現物買い','信用買い','信用売り'][i]}</button>)}</div></div>
  <div className="fields"><label className="field"><span>口座区分</span><select value={s.trade.account} onChange={e=>trade({account:e.target.value as Trade['account']})}><option value="specific">特定口座</option><option value="general">一般口座</option><option value="nisa" disabled={s.trade.direction!=='cash'}>NISA（現物のみ）</option></select></label><label className="field"><span>呼値区分</span><select value={s.small?'fine':'normal'} onChange={e=>patch({small:e.target.value==='fine'})}><option value="normal">その他の普通株</option><option value="fine">TOPIX500</option></select></label></div>
  <div className="shares"><Num label="保有株数" value={s.trade.shares} onChange={n=>trade({shares:n})} unit="株" integer/><div className="steppers"><button onClick={()=>trade({shares:Math.max(0,(s.trade.shares||0)-100)})}>−100株</button><button onClick={()=>trade({shares:(s.trade.shares||0)+100})}>＋100株</button></div></div>
  <div className="fields"><Num label={s.trade.direction==='short'?'新規売建単価':'平均取得単価'} value={s.trade.entry} onChange={n=>trade({entry:n})}/><Num label={s.trade.direction==='short'?'返済価格':'売却価格'} value={s.trade.exit} onChange={n=>trade({exit:n})}/></div>
+ {tab===0&&s.trade.direction!=='short'&&<BuyMore key={s.code+s.trade.direction+revision} shares={s.trade.shares} entry={s.trade.entry}/>}
  <details><summary>手数料・諸経費 <span>{fmt(s.trade.fee+s.trade.interest+s.trade.lending+s.trade.other)} 円</span></summary><p className="hint">往復の合計額を入力してください。信用金利・貸株料も金額で指定します。</p><div className="fields">{(['fee','interest','lending','other'] as const).map((k,i)=><Num key={k} label={['手数料','信用金利','貸株料','その他経費'][i]} value={s.trade[k]} onChange={n=>trade({[k]:n})}/>)}</div></details>
  <p className="local-note">▣ 入力内容はこの端末に自動保存されます</p></section>
  <section className="results" aria-live="polite"><div className="result-heading"><h2><span className="step">02</span>{names[tab]}</h2><span className="live">● 自動計算</span></div>
@@ -46,3 +75,4 @@ function App(){const [s,setS]=useState<State>(load);const [tab,setTab]=useState(
  <aside className="disclaimer"><span>ⓘ</span><div>計算結果は概算です。損益通算・繰越控除・税務上の端数処理は考慮していません。単独取引で損失の場合、税額は0円です。NISA対象の現物取引は非課税として計算します。<details><summary>計算の前提・出典</summary><p>内国普通株式向け。呼値区分は手動選択です。2026年11月28日時点の区分を使用し、2027年3月1日の制度変更後は見直しが必要です。</p><p><a href="https://www.jpx.co.jp/equities/trading/domestic/07.html" target="_blank" rel="noreferrer">日本取引所グループ：呼値の単位</a> / <a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1463.htm" target="_blank" rel="noreferrer">国税庁：株式等を譲渡したときの課税</a></p><p>初回オンライン起動後にオフライン利用可能。ホーム画面への追加は対応ブラウザーのメニューから行えます。保存はこの端末のみです。分割利確・取引履歴・CSVは次段階の対象です。</p></details></div></aside></section></>}</div>
  <footer><span>KABU / 株式損益シミュレーター</span><span>計算は端末内 / 日経ETFタブは価格取得あり</span></footer></main><nav className="bottom-nav" aria-label="画面下部メニュー">{names.map((n,i)=><button key={n} className={tab===i?'active':''} onClick={()=>setTab(i)}><span>{['↗','▤','◎','⌁','V','N'][i]}</span>{['損益','平均単価','利確損切り','株価変動','VIX / IG','日経→ETF'][i]}</button>)}</nav></>;}
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>);
+
